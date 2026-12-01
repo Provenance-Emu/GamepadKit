@@ -70,6 +70,7 @@ let package = Package(
         .tvOS(.v17),
         .macCatalyst(.v17),
         .macOS(.v14),
+        .visionOS(.v1)
     ],
     // Product names are the same in both modes, so consumers never change.
     products: buildFromSource ? [
