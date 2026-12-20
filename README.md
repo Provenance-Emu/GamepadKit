@@ -90,8 +90,9 @@ push version tags by hand: such a tag has no binary and builds from source.
 Use `KeyboardMappingEditor` in a navigation stack to edit physical keys on
 iOS, Catalyst or macOS. Use `.standard` for the original Provenance layout or
 `.console` for the shared Dreamcast and GameCube layout. Pass the supported
-actions and their console labels. The editor stores only changes under
-`keyboardControllerBindings` in the app's preferences. Hosts with an existing
+actions and their console labels. The editor stores only changes, using
+`keyboardControllerBindings` for Provenance and `keyboardControllerBindings.console`
+for the console layout. Give custom layouts a distinct `storageKey`. Hosts with an existing
 settings store can provide a current map and a save callback instead.
 
 Keep a `KeyboardGamepadState` per keyboard. Call `update(_:down:command:map:)`

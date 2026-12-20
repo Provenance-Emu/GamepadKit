@@ -41,11 +41,36 @@ final class KeyboardControllerMapTests: XCTestCase {
         let suite = UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        defaults.set(["start": [GCKeyCode.keyP.rawValue]], forKey: KeyboardControllerMap.defaultsKey)
+        defaults.set(["start": [GCKeyCode.keyP.rawValue]], forKey: KeyboardControllerMap.console.storageKey)
         let map = KeyboardControllerMap.console.stored(in: defaults)
         var state = KeyboardGamepadState()
         state.update(.keyP, down: true, command: false, map: map)
         state.update(.keyI, down: true, command: false, map: map)
         XCTAssertEqual(state.pressed, [.start, .leftStickUp])
+    }
+
+    func testSparseMapRoundTripsMissingActionsAsUnbound() {
+        let sparse = KeyboardControllerMap(bindings: [.buttonA: [.keyR]])
+        let base = KeyboardControllerMap.standard
+        let overrides = sparse.overrides(relativeTo: base)
+        XCTAssertEqual(overrides["buttonB"], [])
+        let restored = base.applying(overrides)
+        for action in KeyboardControllerAction.allCases {
+            XCTAssertEqual(restored.keys(for: action), sparse.keys(for: action))
+        }
+    }
+
+    func testResettingConsoleDoesNotEraseStandardBindings() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let standard = KeyboardControllerMap.standard
+        let console = KeyboardControllerMap.console
+        defaults.set(["buttonA": [GCKeyCode.keyR.rawValue]], forKey: standard.storageKey)
+        defaults.set(["buttonA": [GCKeyCode.keyP.rawValue]], forKey: console.storageKey)
+        XCTAssertEqual(console.stored(in: defaults).keys(for: .buttonA), [.keyP])
+        defaults.removeObject(forKey: console.storageKey)
+        XCTAssertEqual(standard.stored(in: defaults).keys(for: .buttonA), [.keyR])
+        XCTAssertEqual(console.stored(in: defaults), console)
     }
 }

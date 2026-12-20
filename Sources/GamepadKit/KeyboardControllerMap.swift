@@ -61,7 +61,10 @@ public struct KeyboardControllerMap: Sendable, Equatable {
         .select: [.slash], .start: [.rightShift]
     ])
 
-    public init(bindings: [KeyboardControllerAction: [GCKeyCode]]) {
+    public let storageKey: String
+
+    public init(bindings: [KeyboardControllerAction: [GCKeyCode]], storageKey: String = KeyboardControllerMap.defaultsKey) {
+        self.storageKey = storageKey
         self.bindings = bindings
     }
 
@@ -73,7 +76,7 @@ public struct KeyboardControllerMap: Sendable, Equatable {
         .buttonA: [.keyX], .buttonB: [.keyC], .buttonX: [.keyS], .buttonY: [.keyD],
         .l2: [.keyF], .r2: [.keyV], .r1: [.keyZ], .start: [.returnOrEnter],
         .select: [.keyA], .menu: [.tab]
-    ])
+    ], storageKey: "keyboardControllerBindings.console")
 
     public typealias Overrides = [String: [Int]]
     public static let defaultsKey = "keyboardControllerBindings"
@@ -89,14 +92,16 @@ public struct KeyboardControllerMap: Sendable, Equatable {
 
     public func overrides(relativeTo base: Self) -> Overrides {
         var result: Overrides = [:]
-        for (action, codes) in bindings where codes != base.keys(for: action) {
+        for action in KeyboardControllerAction.allCases {
+            let codes = keys(for: action)
+            guard codes != base.keys(for: action) else { continue }
             result[action.rawValue] = codes.map(\.rawValue)
         }
         return result
     }
 
     public func stored(in defaults: UserDefaults = .standard) -> Self {
-        applying(defaults.dictionary(forKey: Self.defaultsKey) as? Overrides ?? [:])
+        applying(defaults.dictionary(forKey: storageKey) as? Overrides ?? [:])
     }
 
     public func keys(for action: KeyboardControllerAction) -> [GCKeyCode] {
