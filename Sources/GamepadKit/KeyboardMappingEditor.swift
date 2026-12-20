@@ -47,7 +47,7 @@ public struct KeyboardMappingEditor: View {
                     .disabled(!connected)
                 }
             } footer: {
-                Text("Select an action and press a key. Assigning a key moves it from its previous action. Delete restores the default. Select the same row to cancel.")
+                Text("Select an action, then press and release a key. Assigning a key moves it from its previous action. Delete restores the default. Select the same row to cancel.")
             }
             Button("Reset All to Defaults", role: .destructive) {
                 finish()
@@ -84,7 +84,7 @@ public struct KeyboardMappingEditor: View {
             guard token == request, capture == action, session?.installed == true else { return }
             finish()
             let keys = key == .deleteOrBackspace ? base.keys(for: action) : [key]
-            map.assign(keys, to: action, among: actions)
+            map.assign(keys, to: action)
             save(map.overrides(relativeTo: base))
         }
     }
@@ -97,11 +97,38 @@ public struct KeyboardMappingEditor: View {
     }
 }
 
+/// Consume complete key pairs. Only releases of keys held before capture
+/// belong to gameplay. Wait for overlapping presses to end before restoring it.
+struct KeyboardCaptureState {
+    enum Event: Equatable {
+        case consume
+        case forwardRelease
+        case bind(GCKeyCode)
+    }
+
+    private var captured: Set<GCKeyCode> = []
+    private var candidate: GCKeyCode?
+
+    mutating func update(_ key: GCKeyCode, down: Bool, command: Bool) -> Event {
+        if down {
+            if captured.insert(key).inserted, !command, key != .leftGUI, key != .rightGUI, candidate == nil {
+                candidate = key
+            }
+            return .consume
+        }
+        guard captured.remove(key) != nil else { return .forwardRelease }
+        guard captured.isEmpty, let candidate else { return .consume }
+        self.candidate = nil
+        return .bind(candidate)
+    }
+}
+
 /// A Swift closure read back through Objective-C need not have stable identity.
 /// Keep a weak reference to an object retained only by the installed callback.
 /// Replacing the callback drops that reference, even on the same keyboard.
 private final class KeyboardCaptureSession {
     private final class Handler {
+        var state = KeyboardCaptureState()
         let previous: GCKeyboardValueChangedHandler?
         init(previous: GCKeyboardValueChangedHandler?) { self.previous = previous }
     }
@@ -115,14 +142,13 @@ private final class KeyboardCaptureSession {
         let handler = Handler(previous: input.keyChangedHandler)
         self.handler = handler
         input.keyChangedHandler = { keyboard, button, key, down in
-            // Gameplay keys held when capture began must still be released.
-            guard down else {
-                handler.previous?(keyboard, button, key, false)
-                return
+            let command = keyboard.button(forKeyCode: .leftGUI)?.isPressed == true
+                || keyboard.button(forKeyCode: .rightGUI)?.isPressed == true
+            switch handler.state.update(key, down: down, command: command) {
+            case .consume: break
+            case .forwardRelease: handler.previous?(keyboard, button, key, false)
+            case .bind(let captured): DispatchQueue.main.async { receive(captured) }
             }
-            guard keyboard.button(forKeyCode: .leftGUI)?.isPressed != true,
-                  keyboard.button(forKeyCode: .rightGUI)?.isPressed != true else { return }
-            DispatchQueue.main.async { receive(key) }
         }
     }
 

@@ -113,9 +113,8 @@ public struct KeyboardControllerMap: Sendable, Equatable {
     }
 
     /// Move a key instead of triggering two actions on the same press.
-    public mutating func assign(_ keys: [GCKeyCode], to action: KeyboardControllerAction,
-                                among actions: [KeyboardControllerAction]) {
-        for other in actions where other != action {
+    public mutating func assign(_ keys: [GCKeyCode], to action: KeyboardControllerAction) {
+        for other in KeyboardControllerAction.allCases where other != action {
             bindings[other]?.removeAll { keys.contains($0) }
         }
         bindings[action] = keys
@@ -131,7 +130,7 @@ public struct KeyboardGamepadState: Sendable {
 
     public init() {}
 
-    /// Returns false for a system shortcut, including its release.
+    /// Ignore system shortcuts and unmatched releases after a reset or capture.
     @discardableResult
     public mutating func update(_ key: GCKeyCode, down: Bool, command: Bool,
                                 map: KeyboardControllerMap) -> Bool {
@@ -144,7 +143,7 @@ public struct KeyboardGamepadState: Sendable {
             held.insert(key)
         } else {
             if shortcuts.remove(key) != nil { return false }
-            held.remove(key)
+            guard held.remove(key) != nil else { return false }
         }
         pressed = Set(KeyboardControllerAction.allCases.filter { action in
             map.keys(for: action).contains(where: held.contains)

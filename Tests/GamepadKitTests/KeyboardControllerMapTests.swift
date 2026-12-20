@@ -1,5 +1,5 @@
 import GameController
-import GamepadKit
+@testable import GamepadKit
 import XCTest
 
 final class KeyboardControllerMapTests: XCTestCase {
@@ -17,10 +17,10 @@ final class KeyboardControllerMapTests: XCTestCase {
     func testMovingKeyAndRestoringDefault() {
         let base = KeyboardControllerMap.console
         var map = base
-        map.assign([.keyC], to: .buttonA, among: [.buttonA, .buttonB])
+        map.assign([.keyC], to: .buttonA)
         XCTAssertEqual(map.keys(for: .buttonB), [])
         XCTAssertEqual(base.applying(map.overrides(relativeTo: base)), map)
-        map.assign(base.keys(for: .buttonB), to: .buttonB, among: [.buttonA, .buttonB])
+        map.assign(base.keys(for: .buttonB), to: .buttonB)
         XCTAssertEqual(map.keys(for: .buttonA), [])
     }
 
@@ -73,4 +73,27 @@ final class KeyboardControllerMapTests: XCTestCase {
         XCTAssertEqual(standard.stored(in: defaults).keys(for: .buttonA), [.keyR])
         XCTAssertEqual(console.stored(in: defaults), console)
     }
+
+    func testRebindingAlsoClearsHiddenActions() {
+        var map = KeyboardControllerMap.standard
+        map.assign([.keyW], to: .buttonA)
+        var state = KeyboardGamepadState()
+        state.update(.keyW, down: true, command: false, map: map)
+        XCTAssertEqual(state.pressed, [.buttonA])
+        state.reset()
+        XCTAssertFalse(state.update(.keyW, down: false, command: false, map: map))
+    }
+
+    #if !os(tvOS)
+    func testCaptureForwardsOnlyReleasesOfPreviouslyHeldKeys() {
+        var capture = KeyboardCaptureState()
+        XCTAssertEqual(capture.update(.keyW, down: false, command: false), .forwardRelease)
+        XCTAssertEqual(capture.update(.keyS, down: true, command: true), .consume)
+        XCTAssertEqual(capture.update(.keyS, down: false, command: false), .consume)
+        XCTAssertEqual(capture.update(.keyX, down: true, command: false), .consume)
+        XCTAssertEqual(capture.update(.keyY, down: true, command: false), .consume)
+        XCTAssertEqual(capture.update(.keyX, down: false, command: false), .consume)
+        XCTAssertEqual(capture.update(.keyY, down: false, command: false), .bind(.keyX))
+    }
+    #endif
 }
