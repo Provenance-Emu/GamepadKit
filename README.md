@@ -84,3 +84,21 @@ packages again.
 To release, run **Release XCFramework** from the Actions tab with the new version. Do not
 push version tags by hand: such a tag has no binary and builds from source.
 [How releases work](https://github.com/Provenance-Emu/.github/blob/main/docs/xcframework-releases.md).
+
+### Keyboard gamepads
+
+Use `KeyboardMappingEditor` in a navigation stack to edit physical keys on
+iOS, Catalyst or macOS. Use `.standard` for the original Provenance layout or
+`.console` for the shared Dreamcast and GameCube layout. Pass the supported
+actions and their console labels. The editor stores only changes, using
+`keyboardControllerBindings` for Provenance and `keyboardControllerBindings.console`
+for the console layout. Give custom layouts a distinct `storageKey`. Hosts with an existing
+settings store can provide a current map and a save callback instead.
+
+Keep a `KeyboardGamepadState` per keyboard. Call `update(_:down:command:map:)`
+with key transitions and the matching layout (for example,
+`KeyboardControllerMap.console.stored()`). The returned Boolean excludes
+system shortcuts. Compare `pressed` before and after each transition to drive
+the host's input bridge. Release held actions and reset state when routing
+changes, focus is lost or the device disconnects. Apps own console accessory
+routing and decide when gameplay input is active.
