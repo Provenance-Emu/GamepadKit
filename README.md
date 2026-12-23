@@ -59,6 +59,27 @@ Modes are `.dpad`, `.leftStick` and `.both`; `wrapper.dpadMode` reads and sets t
 one. Diagonals are scaled to the unit circle. The wrapper runs its own timer while a ramp
 is moving.
 
+## Home Button Overrides
+
+iOS 27 keeps a controller's Home button for the Game Overlay unless the user adds the app
+under Settings > General > Game Controller > Home Button Overrides. No API adds an app to
+that list. `HomeButtonOverride` reads whether the app is on it and opens that Settings
+screen; `HomeButtonOverridePrompter` asks the user once a pad with a Home button connects.
+
+```swift
+HomeButtonOverridePrompter.shared.canPrompt = { !gameIsRunning }
+HomeButtonOverridePrompter.shared.start(appName: "Provenance")
+
+// A settings row:
+switch HomeButtonOverride.shared.status {
+case .notEnabled: HomeButtonOverride.shared.openSettings()
+default: break
+}
+```
+
+The app still has to claim the button (`HomeButtonOverride.claimHomeButton(on:)`).
+tvOS has no such setting, and everything here is a no-op there and before iOS 27.
+
 ## Testing
 
 ```bash
