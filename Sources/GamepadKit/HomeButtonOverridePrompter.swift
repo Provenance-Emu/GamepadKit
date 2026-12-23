@@ -7,7 +7,7 @@ import UIKit
 ///
 /// Start one at launch:
 ///
-///     HomeButtonOverridePrompter.shared.start(appName: "Provenance")
+///     HomeButtonOverridePrompter.shared.start()
 ///
 /// It asks when a pad with a Home button is connected, the setting exists and the app is
 /// not on the list. "Not Now" holds for two weeks, "Don't Ask Again" for good. Before
@@ -46,9 +46,11 @@ public final class HomeButtonOverridePrompter {
         self.override = override
     }
 
-    /// Begins watching for the moment to ask. Safe to call more than once.
-    public func start(appName: String) {
-        self.appName = appName
+    /// Begins watching for the moment to ask. Safe to call more than once. `appName`
+    /// defaults to the bundle's display name, which is how Settings lists the app.
+    public func start(appName: String? = nil) {
+        let info = Bundle.main.infoDictionary
+        self.appName = appName ?? info?["CFBundleDisplayName"] as? String ?? info?["CFBundleName"] as? String ?? "this app"
         guard HomeButtonOverride.isSupported, observers.isEmpty else { return }
         let center = NotificationCenter.default
         for name in [Notification.Name.GCControllerDidConnect, UIApplication.didBecomeActiveNotification] {

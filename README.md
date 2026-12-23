@@ -68,7 +68,7 @@ screen; `HomeButtonOverridePrompter` asks the user once a pad with a Home button
 
 ```swift
 HomeButtonOverridePrompter.shared.canPrompt = { !gameIsRunning }
-HomeButtonOverridePrompter.shared.start(appName: "Provenance")
+HomeButtonOverridePrompter.shared.start()
 
 // A settings row:
 switch HomeButtonOverride.shared.status {
